@@ -1,0 +1,25 @@
+name: Repack server files
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  repack:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Download, extract and repack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fL -o server-debs.tar https://github.com/tipam2030-coder/MySQL-/releases/download/server-v1/server-debs.tar
+          mkdir debs root
+          tar -xf server-debs.tar -C debs
+          for f in debs/*.deb; do
+            dpkg-deb -x "$f" root
+            chmod -R u+rwX root
+          done
+          P=root/data/data/app.tamp.panel/files
+          ls $P/usr/bin | head -n 30
+          test -x $P/usr/bin/httpd
+          tar -czf server-files.tar.gz -C $P .
+          ls -lh server-files.tar.gz
+          gh release upload server-v1 server-files.tar.gz --clobber --repo ${{ github.repository }}
