@@ -5,6 +5,11 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 350
     steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache /usr/share/swift
+          sudo docker image prune -af
+          df -h /
       - run: git clone --depth 1 https://github.com/termux/termux-packages.git
       - name: Use the TAMP app path
         working-directory: termux-packages
@@ -17,7 +22,6 @@ jobs:
         run: |
           sed -i '/^[[:space:]]*source .*toolchain_23c\.sh/s/source .*/:/' build-package.sh
           bash -n build-package.sh
-          grep -n "toolchain" build-package.sh || true
       - name: Build Apache and PHP
         working-directory: termux-packages
         run: |
