@@ -24,11 +24,12 @@ jobs:
         run: |
           sed -i '/^[[:space:]]*source .*toolchain_23c\.sh/s/source .*/:/' build-package.sh
           bash -n build-package.sh
-      - name: Build Apache and PHP (32-bit arm)
+      - name: Build Apache, PHP and MariaDB (32-bit arm)
         working-directory: termux-packages
         run: |
           ./scripts/run-docker.sh ./build-package.sh -a arm apache2
           ./scripts/run-docker.sh ./build-package.sh -a arm php
+          ./scripts/run-docker.sh ./build-package.sh -a arm mariadb
       - name: Pack and publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -39,9 +40,10 @@ jobs:
             chmod -R u+rwX root
           done
           P=root/data/data/app.tamp.panel/files
-          ls $P/usr/bin | head -n 30
+          ls $P/usr/bin | head -n 60
+          ls $P/usr/bin | grep -E 'mariadb|mysql' | head -n 30
           test -x $P/usr/bin/httpd
           tar -czf server-files-arm.tar.gz -C $P .
           ls -lh server-files-arm.tar.gz
-          gh release view server-arm-v1 --repo ${{ github.repository }} || gh release create server-arm-v1 --title "Server binaries arm v1" --notes "32-bit arm build" --repo ${{ github.repository }}
-          gh release upload server-arm-v1 server-files-arm.tar.gz --clobber --repo ${{ github.repository }}
+          gh release view server-arm-v2 --repo ${{ github.repository }} || gh release create server-arm-v2 --title "Server binaries arm v2" --notes "32-bit arm build with MariaDB" --repo ${{ github.repository }}
+          gh release upload server-arm-v2 server-files-arm.tar.gz --clobber --repo ${{ github.repository }}
