@@ -12,10 +12,17 @@ jobs:
           git rev-parse HEAD
           sed -i 's/^TERMUX_APP__PACKAGE_NAME="com.termux"/TERMUX_APP__PACKAGE_NAME="app.tamp.panel"/' scripts/properties.sh
           grep -q '^TERMUX_APP__PACKAGE_NAME="app.tamp.panel"' scripts/properties.sh
+      - name: Check toolchain files
+        working-directory: termux-packages
+        run: |
+          ls scripts/build/toolchain/
+          grep -rn "toolchain_23c" build-package.sh scripts/ || true
       - name: Build Apache and PHP
         working-directory: termux-packages
         run: |
           ./scripts/run-docker.sh ./build-package.sh -a aarch64 apache2
           ./scripts/run-docker.sh ./build-package.sh -a aarch64 php
       - uses: actions/upload-artifact@v4
-        with: { name: server-debs, path: termux-packages/output/*.deb }
+        with:
+          name: server-debs
+          path: termux-packages/output/*.deb
