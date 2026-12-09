@@ -27,7 +27,14 @@ jobs:
         run: |
           ./scripts/run-docker.sh ./build-package.sh -a aarch64 apache2
           ./scripts/run-docker.sh ./build-package.sh -a aarch64 php
+      - name: Pack deb files
+        working-directory: termux-packages/output
+        run: |
+          ls -lh *.deb | tail -n 5
+          tar -cf ../../server-debs.tar *.deb
+          ls -lh ../../server-debs.tar
       - uses: actions/upload-artifact@v4
         with:
           name: server-debs
-          path: termux-packages/output/*.deb
+          path: server-debs.tar
+          if-no-files-found: error
