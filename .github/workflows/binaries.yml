@@ -1,0 +1,21 @@
+name: Build server binaries
+on: workflow_dispatch
+jobs:
+  binaries:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    steps:
+      - run: git clone --depth 1 https://github.com/termux/termux-packages.git
+      - name: Use the TAMP app path
+        working-directory: termux-packages
+        run: |
+          git rev-parse HEAD
+          sed -i 's/^TERMUX_APP__PACKAGE_NAME="com.termux"/TERMUX_APP__PACKAGE_NAME="app.tamp.panel"/' scripts/properties.sh
+          grep -q '^TERMUX_APP__PACKAGE_NAME="app.tamp.panel"' scripts/properties.sh
+      - name: Build Apache and PHP
+        working-directory: termux-packages
+        run: |
+          ./scripts/run-docker.sh ./build-package.sh -a aarch64 apache2
+          ./scripts/run-docker.sh ./build-package.sh -a aarch64 php
+      - uses: actions/upload-artifact@v4
+        with: { name: server-debs, path: termux-packages/output/*.deb }
