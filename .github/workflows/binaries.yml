@@ -12,11 +12,12 @@ jobs:
           git rev-parse HEAD
           sed -i 's/^TERMUX_APP__PACKAGE_NAME="com.termux"/TERMUX_APP__PACKAGE_NAME="app.tamp.panel"/' scripts/properties.sh
           grep -q '^TERMUX_APP__PACKAGE_NAME="app.tamp.panel"' scripts/properties.sh
-      - name: Check toolchain files
+      - name: Fix missing toolchain file
         working-directory: termux-packages
         run: |
-          ls scripts/build/toolchain/
-          grep -rn "toolchain_23c" build-package.sh scripts/ || true
+          sed -i '/^[[:space:]]*source .*toolchain_23c\.sh/s/source .*/:/' build-package.sh
+          bash -n build-package.sh
+          grep -n "toolchain" build-package.sh || true
       - name: Build Apache and PHP
         working-directory: termux-packages
         run: |
