@@ -1,5 +1,7 @@
 name: Build server binaries
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
   binaries:
     runs-on: ubuntu-22.04
@@ -22,19 +24,24 @@ jobs:
         run: |
           sed -i '/^[[:space:]]*source .*toolchain_23c\.sh/s/source .*/:/' build-package.sh
           bash -n build-package.sh
-      - name: Build Apache and PHP
+      - name: Build Apache and PHP (32-bit arm)
         working-directory: termux-packages
         run: |
-          ./scripts/run-docker.sh ./build-package.sh -a aarch64 apache2
-          ./scripts/run-docker.sh ./build-package.sh -a aarch64 php
-      - name: Pack deb files
-        working-directory: termux-packages/output
+          ./scripts/run-docker.sh ./build-package.sh -a arm apache2
+          ./scripts/run-docker.sh ./build-package.sh -a arm php
+      - name: Pack and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          ls -lh *.deb | tail -n 5
-          tar -cf ../../server-debs.tar *.deb
-          ls -lh ../../server-debs.tar
-      - uses: actions/upload-artifact@v4
-        with:
-          name: server-debs
-          path: server-debs.tar
-          if-no-files-found: error
+          mkdir root
+          for f in termux-packages/output/*.deb; do
+            dpkg-deb -x "$f" root
+            chmod -R u+rwX root
+          done
+          P=root/data/data/app.tamp.panel/files
+          ls $P/usr/bin | head -n 30
+          test -x $P/usr/bin/httpd
+          tar -czf server-files-arm.tar.gz -C $P .
+          ls -lh server-files-arm.tar.gz
+          gh release view server-arm-v1 --repo ${{ github.repository }} || gh release create server-arm-v1 --title "Server binaries arm v1" --notes "32-bit arm build" --repo ${{ github.repository }}
+          gh release upload server-arm-v1 server-files-arm.tar.gz --clobber --repo ${{ github.repository }}
